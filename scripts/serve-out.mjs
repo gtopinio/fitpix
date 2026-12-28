@@ -1,11 +1,12 @@
-// Serves the static export in `out/` for local E2E runs and spike verification.
+// Serves the static export in `out/` for local E2E runs and device testing.
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { networkInterfaces } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 
 const root = resolve("out");
 const port = Number(process.env.PORT ?? 4173);
-const host = "127.0.0.1";
+const host = process.env.HOST ?? "127.0.0.1";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -60,5 +61,14 @@ createServer((req, res) => {
   });
   createReadStream(file).pipe(res);
 }).listen(port, host, () => {
-  console.log(`Serving out/ at http://${host}:${port}`);
+  console.log(`Serving out/ at http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
+  if (host === "0.0.0.0") {
+    for (const addresses of Object.values(networkInterfaces())) {
+      for (const address of addresses ?? []) {
+        if (address.family === "IPv4" && !address.internal) {
+          console.log(`On your network: http://${address.address}:${port}`);
+        }
+      }
+    }
+  }
 });

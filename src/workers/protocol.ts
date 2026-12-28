@@ -1,4 +1,6 @@
-// Typed worker protocol. Task 1.4 spike messages; expanded in task 3.1.
+// Typed worker protocol. Task 1.4/1.5 spike messages; expanded in task 3.1.
+
+export type SpikeDecodePath = "canvas" | "wasm";
 
 export type SpikeRequest = {
   type: "spike-jpeg";
@@ -21,8 +23,12 @@ export type SpikeResponse =
       id: number;
       inputBytes: number;
       outputBytes: number;
+      width: number;
+      height: number;
       quality: number;
       attempts: number;
+      decodePath: SpikeDecodePath;
+      elapsedMs: number;
       buffer: ArrayBuffer;
     }
   | {

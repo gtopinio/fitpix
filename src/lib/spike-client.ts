@@ -1,4 +1,4 @@
-import type { SpikeRequest, SpikeResponse } from "@/workers/protocol";
+import type { SpikeDecodePath, SpikeRequest, SpikeResponse } from "@/workers/protocol";
 
 export type SpikeProgress = {
   attempt: number;
@@ -10,8 +10,12 @@ export type SpikeProgress = {
 export type SpikeResult = {
   inputBytes: number;
   outputBytes: number;
+  width: number;
+  height: number;
   quality: number;
   attempts: number;
+  decodePath: SpikeDecodePath;
+  elapsedMs: number;
   blob: Blob;
 };
 
@@ -45,8 +49,12 @@ export function runJpegSpike(
         resolve({
           inputBytes: message.inputBytes,
           outputBytes: message.outputBytes,
+          width: message.width,
+          height: message.height,
           quality: message.quality,
           attempts: message.attempts,
+          decodePath: message.decodePath,
+          elapsedMs: message.elapsedMs,
           blob: new Blob([message.buffer], { type: "image/jpeg" }),
         });
         return;
