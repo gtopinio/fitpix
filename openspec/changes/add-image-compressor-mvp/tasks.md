@@ -8,7 +8,7 @@
 - [ ] 1.5 On an iPhone, run the spike with 12, 24, and 48 MP photos; record results in `design.md` and apply the D5 tiling fallback if needed, verified by a successful rerun
 
 ## 2. Core (pure TypeScript)
-- [ ] 2.1 Add `types.ts`, `config.ts`, and byte unit helpers; verify unit tests for KB and MB parsing and invalid targets
+- [x] 2.1 Add `types.ts`, `config.ts`, and byte unit helpers; verify unit tests for KB and MB parsing and invalid targets
 - [ ] 2.2 Add format detection and header parsing (dimensions, orientation, animation); verify tests with fixtures for each format, mislabelled and corrupt files
 - [ ] 2.3 Add quality search with an injected encoder; verify tests for in-band stop, never over budget, unreachable, and at most 7 attempts
 - [ ] 2.4 Add metadata copy and strip for JPEG, PNG, and WebP; verify tests for GPS removal, orientation, and thumbnail removal
