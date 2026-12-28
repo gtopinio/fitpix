@@ -31,3 +31,6 @@ export const RESULT_WARNING_BYTES = 1_000_000_000;
 
 // D11: output naming
 export const MAX_STEM_LENGTH = 100;
+
+// Thumbnails for the queue UI
+export const THUMBNAIL_MAX_EDGE = 200;

@@ -16,7 +16,7 @@
 - [x] 2.6 Add scheduler policy; verify tests for budget, oversize exclusivity, and unknown dimensions
 
 ## 3. Workers and queue
-- [ ] 3.1 Add the typed protocol and thumbnail job; verify browser tests including EXIF rotation
+- [x] 3.1 Add the typed protocol and thumbnail job; verify browser tests including EXIF rotation
 - [ ] 3.2 Add the compression pipeline (D6, D7); verify browser tests for kept original, Auto PNG fallback, transparency guard, dimensions, and resize rounds
 - [ ] 3.3 Add worker pool with cancel and recycling; verify tests that stale messages are ignored and the batch survives a worker crash
 - [ ] 3.4 Add the queue store; verify tests for status changes, overrides, result invalidation, retry, and removal
