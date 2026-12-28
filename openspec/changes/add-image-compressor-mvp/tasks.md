@@ -3,7 +3,7 @@
 ## 1. Scaffold and feasibility
 - [x] 1.1 Run `create-next-app@16` (TypeScript, Tailwind, ESLint, App Router, `src/`, npm) in a temporary folder and merge into the repo without overwriting `AGENTS.md` or `openspec/`; verify `git diff` shows both unchanged and `npm run dev` starts
 - [x] 1.2 Set strict TypeScript 6.0.x, `output: 'export'`, Node 24 in `engines`, and the scripts listed in `AGENTS.md`; verify `npm run typecheck` and `npm run build` produce `out/`
-- [ ] 1.3 Configure Vitest (node and browser mode), Playwright, and the import restrictions; verify a sample test per runner passes and a `core` import of React fails lint
+- [x] 1.3 Configure Vitest (node and browser mode), Playwright, and the import restrictions; verify a sample test per runner passes and a `core` import of React fails lint
 - [ ] 1.4 Spike: compress one JPEG to a target in a module worker with jSquash; verify it works in the built `out/` and on a Vercel preview
 - [ ] 1.5 On an iPhone, run the spike with 12, 24, and 48 MP photos; record results in `design.md` and apply the D5 tiling fallback if needed, verified by a successful rerun
 
