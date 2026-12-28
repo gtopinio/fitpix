@@ -57,6 +57,144 @@ export function buildTiffOrientation(orientation: number, endian: "little" | "bi
   return bytes;
 }
 
+// --- Full EXIF fixture (GPS, Exif IFD, IFD1 thumbnail) ----------------------
+
+export type ExifFixtureOptions = {
+  orientation?: number;
+  pixelWidth?: number;
+  pixelHeight?: number;
+  make?: string;
+  gps?: boolean;
+  thumbnail?: Uint8Array;
+};
+
+/**
+ * Builds a little-endian TIFF block with IFD0, an Exif IFD holding pixel
+ * dimensions, an optional GPS IFD, and an optional IFD1 thumbnail.
+ */
+export function buildExifTiffWithMetadata(options: ExifFixtureOptions): Uint8Array {
+  const orientation = options.orientation ?? 6;
+  const pixelWidth = options.pixelWidth ?? 4000;
+  const pixelHeight = options.pixelHeight ?? 3000;
+  const thumbnail = options.thumbnail ?? null;
+  const make = options.make ?? null;
+
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  const append = (bytes: Uint8Array): number => {
+    const offset = length;
+    chunks.push(bytes);
+    length += bytes.length;
+    return offset;
+  };
+
+  const header = new Uint8Array(8);
+  append(header);
+
+  const ifd0Tags: number[] = [];
+  if (make !== null) ifd0Tags.push(0x010f);
+  ifd0Tags.push(0x0112, 0x8769);
+  if (options.gps === true) ifd0Tags.push(0x8825);
+
+  const ifd0Table = new Uint8Array(2 + ifd0Tags.length * 12 + 4);
+  const ifd0View = new DataView(ifd0Table.buffer);
+  const ifd0Offset = append(ifd0Table);
+  ifd0View.setUint16(0, ifd0Tags.length, true);
+  const setEntry = (
+    table: Uint8Array,
+    index: number,
+    tag: number,
+    type: number,
+    count: number,
+  ): number => {
+    const base = 2 + index * 12;
+    const view = new DataView(table.buffer);
+    view.setUint16(base, tag, true);
+    view.setUint16(base + 2, type, true);
+    view.setUint32(base + 4, count, true);
+    return base + 8;
+  };
+
+  let index = 0;
+  let makeEntryOffset = 0;
+  if (make !== null) {
+    makeEntryOffset = setEntry(ifd0Table, index, 0x010f, 2, make.length + 1);
+    index += 1;
+  }
+  const orientationEntryOffset = setEntry(ifd0Table, index, 0x0112, 3, 1);
+  ifd0View.setUint16(orientationEntryOffset, orientation, true);
+  index += 1;
+  const exifPointerOffset = setEntry(ifd0Table, index, 0x8769, 4, 1);
+  index += 1;
+  let gpsPointerOffset = 0;
+  if (options.gps === true) {
+    gpsPointerOffset = setEntry(ifd0Table, index, 0x8825, 4, 1);
+    index += 1;
+  }
+
+  if (make !== null) {
+    const makeBytes = asciiBytes(`${make}\u0000`);
+    const makeOffset = append(makeBytes);
+    ifd0View.setUint32(makeEntryOffset, makeOffset, true);
+  }
+
+  // Exif IFD: PixelXDimension, PixelYDimension.
+  const exifTable = new Uint8Array(2 + 2 * 12 + 4);
+  const exifView = new DataView(exifTable.buffer);
+  const exifOffset = append(exifTable);
+  exifView.setUint16(0, 2, true);
+  const xEntry = setEntry(exifTable, 0, 0xa002, 4, 1);
+  exifView.setUint32(xEntry, pixelWidth, true);
+  const yEntry = setEntry(exifTable, 1, 0xa003, 4, 1);
+  exifView.setUint32(yEntry, pixelHeight, true);
+  ifd0View.setUint32(exifPointerOffset, exifOffset, true);
+
+  if (options.gps === true) {
+    const gpsTable = new Uint8Array(2 + 3 * 12 + 4);
+    const gpsView = new DataView(gpsTable.buffer);
+    const gpsOffset = append(gpsTable);
+    gpsView.setUint16(0, 3, true);
+    const versionEntry = setEntry(gpsTable, 0, 0x0000, 1, 4);
+    gpsTable.set([2, 3, 0, 0], versionEntry);
+    const latRefEntry = setEntry(gpsTable, 1, 0x0001, 2, 2);
+    gpsTable.set(asciiBytes("N\u0000"), latRefEntry);
+    const latEntry = setEntry(gpsTable, 2, 0x0002, 5, 3);
+    const rationals = new Uint8Array(24);
+    const rv = new DataView(rationals.buffer);
+    const values = [37, 46, 30];
+    for (let i = 0; i < values.length; i += 1) {
+      rv.setUint32(i * 8, values[i] ?? 0, true);
+      rv.setUint32(i * 8 + 4, 1, true);
+    }
+    const rationalsOffset = append(rationals);
+    gpsView.setUint32(latEntry, rationalsOffset, true);
+    ifd0View.setUint32(gpsPointerOffset, gpsOffset, true);
+  }
+
+  if (thumbnail !== null) {
+    const ifd1Table = new Uint8Array(2 + 3 * 12 + 4);
+    const ifd1View = new DataView(ifd1Table.buffer);
+    const ifd1Offset = append(ifd1Table);
+    ifd1View.setUint16(0, 3, true);
+    const compressionEntry = setEntry(ifd1Table, 0, 0x0103, 3, 1);
+    ifd1View.setUint16(compressionEntry, 6, true);
+    const thumbOffsetEntry = setEntry(ifd1Table, 1, 0x0201, 4, 1);
+    const thumbLengthEntry = setEntry(ifd1Table, 2, 0x0202, 4, 1);
+    const thumbOffset = append(thumbnail);
+    ifd1View.setUint32(thumbOffsetEntry, thumbOffset, true);
+    ifd1View.setUint32(thumbLengthEntry, thumbnail.length, true);
+    ifd0View.setUint32(2 + ifd0Tags.length * 12, ifd1Offset, true);
+  }
+
+  header[0] = 0x49;
+  header[1] = 0x49;
+  const headerView = new DataView(header.buffer);
+  headerView.setUint16(2, 42, true);
+  headerView.setUint32(4, ifd0Offset, true);
+
+  return concatBytes(...chunks);
+}
+
 // --- JPEG -------------------------------------------------------------------
 
 export type JpegFixtureOptions = {
@@ -197,11 +335,21 @@ export type WebpExtendedOptions = {
   animated?: boolean;
   image?: "lossy" | "lossless";
   exifOrientation?: number;
+  icc?: boolean;
+  xmp?: boolean;
+  exif?: boolean;
+  extraChunks?: { fourcc: string; data: Uint8Array }[];
 };
 
 export function buildWebpExtended(options: WebpExtendedOptions): Uint8Array {
+  const hasExif = options.exifOrientation !== undefined || options.exif === true;
   const vp8x = new Uint8Array(10);
-  vp8x[0] = (options.alpha ? 0x10 : 0) | (options.animated ? 0x02 : 0);
+  vp8x[0] =
+    (options.icc ? 0x20 : 0) |
+    (options.alpha ? 0x10 : 0) |
+    (hasExif ? 0x08 : 0) |
+    (options.xmp ? 0x04 : 0) |
+    (options.animated ? 0x02 : 0);
   const widthMinusOne = options.width - 1;
   const heightMinusOne = options.height - 1;
   vp8x[4] = widthMinusOne & 0xff;
@@ -212,6 +360,9 @@ export function buildWebpExtended(options: WebpExtendedOptions): Uint8Array {
   vp8x[9] = (heightMinusOne >> 16) & 0xff;
 
   const chunks: Uint8Array[] = [webpChunk("VP8X", vp8x)];
+  if (options.icc) {
+    chunks.push(webpChunk("ICCP", new Uint8Array([1, 2, 3, 4, 5, 6])));
+  }
   if (options.animated) {
     chunks.push(webpChunk("ANIM", new Uint8Array(6)));
   }
@@ -225,6 +376,14 @@ export function buildWebpExtended(options: WebpExtendedOptions): Uint8Array {
   if (options.exifOrientation !== undefined) {
     const tiff = buildTiffOrientation(options.exifOrientation, "little");
     chunks.push(webpChunk("EXIF", concatBytes(asciiBytes("Exif"), new Uint8Array([0, 0]), tiff)));
+  } else if (options.exif) {
+    chunks.push(webpChunk("EXIF", concatBytes(asciiBytes("Exif"), new Uint8Array([0, 0, 1, 2]))));
+  }
+  if (options.xmp) {
+    chunks.push(webpChunk("XMP ", asciiBytes("xmp-metadata")));
+  }
+  for (const extra of options.extraChunks ?? []) {
+    chunks.push(webpChunk(extra.fourcc, extra.data));
   }
   return riffWebp(...chunks);
 }
