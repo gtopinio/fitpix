@@ -478,6 +478,46 @@ function isJpegMetadataMarker(marker: number): boolean {
   return marker >= 0xe1 && marker <= 0xef && marker !== 0xee;
 }
 
+export function hasJpegMetadata(jpeg: Uint8Array): boolean {
+  if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) {
+    return false;
+  }
+  let offset = 2;
+  while (offset + 1 < jpeg.length) {
+    if (jpeg[offset] !== 0xff) {
+      return false;
+    }
+    let markerOffset = offset + 1;
+    while (markerOffset < jpeg.length && jpeg[markerOffset] === 0xff) {
+      markerOffset += 1;
+    }
+    if (markerOffset >= jpeg.length) {
+      return false;
+    }
+    const marker = jpeg[markerOffset] ?? 0;
+    if (marker === 0xda || marker === 0xd9) {
+      return false;
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset = markerOffset + 1;
+      continue;
+    }
+    if (isJpegMetadataMarker(marker)) {
+      return true;
+    }
+    const lengthPos = markerOffset + 1;
+    if (lengthPos + 2 > jpeg.length) {
+      return false;
+    }
+    const segmentLength = u16be(jpeg, lengthPos);
+    if (segmentLength < 2 || lengthPos + segmentLength > jpeg.length) {
+      return false;
+    }
+    offset = lengthPos + segmentLength;
+  }
+  return false;
+}
+
 export type JpegStripOptions = {
   /**
    * When pixels are not re-encoded, keep only this EXIF orientation (2-8) so
@@ -572,6 +612,25 @@ function hasPngSignature(bytes: Uint8Array): boolean {
   return true;
 }
 
+export function hasPngMetadata(png: Uint8Array): boolean {
+  if (!hasPngSignature(png) || png.length < 20) {
+    return false;
+  }
+  let offset = 8;
+  while (offset + 12 <= png.length) {
+    const chunkLength = u32be(png, offset);
+    const total = 12 + chunkLength;
+    if (offset + total > png.length) {
+      return false;
+    }
+    if (PNG_METADATA_CHUNKS.has(ascii(png, offset + 4, 4))) {
+      return true;
+    }
+    offset += total;
+  }
+  return false;
+}
+
 export function stripPngMetadata(png: Uint8Array): MetadataStripResult {
   if (!hasPngSignature(png) || png.length < 20) {
     return { bytes: png.slice(), removed: false };
@@ -610,6 +669,37 @@ export function stripPngMetadata(png: Uint8Array): MetadataStripResult {
 
 const WEBP_METADATA_CHUNKS = new Set(["EXIF", "XMP ", "ICCP"]);
 const WEBP_VP8X_METADATA_FLAGS = 0x20 | 0x08 | 0x04; // ICC | EXIF | XMP
+
+export function hasWebpMetadata(webp: Uint8Array): boolean {
+  if (webp.length < 20 || ascii(webp, 0, 4) !== "RIFF" || ascii(webp, 8, 4) !== "WEBP") {
+    return false;
+  }
+  const riffEnd = 8 + u32le(webp, 4);
+  if (riffEnd > webp.length) {
+    return false;
+  }
+  let offset = 12;
+  while (offset + 8 <= riffEnd) {
+    const fourcc = ascii(webp, offset, 4);
+    const chunkSize = u32le(webp, offset + 4);
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + chunkSize;
+    if (dataEnd > riffEnd) {
+      return false;
+    }
+    if (WEBP_METADATA_CHUNKS.has(fourcc)) {
+      return true;
+    }
+    if (fourcc === "VP8X" && chunkSize >= 10) {
+      const flags = webp[dataStart] ?? 0;
+      if ((flags & WEBP_VP8X_METADATA_FLAGS) !== 0) {
+        return true;
+      }
+    }
+    offset = dataEnd + (chunkSize & 1);
+  }
+  return false;
+}
 
 export function stripWebpMetadata(webp: Uint8Array): MetadataStripResult {
   if (

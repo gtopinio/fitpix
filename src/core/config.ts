@@ -34,3 +34,6 @@ export const MAX_STEM_LENGTH = 100;
 
 // Thumbnails for the queue UI
 export const THUMBNAIL_MAX_EDGE = 200;
+
+// D6 step 3: lossless PNG optimization level (pixels stay exact).
+export const OXIPNG_LEVEL = 2;
