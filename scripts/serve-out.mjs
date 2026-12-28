@@ -26,18 +26,20 @@ const types = {
   ".zip": "application/zip",
 };
 
+function isFile(path) {
+  return existsSync(path) && statSync(path).isFile();
+}
+
 function resolveFile(urlPath) {
   const clean = normalize(decodeURIComponent(urlPath.split("?")[0] ?? "/"));
   if (clean.includes("..")) return null;
-  let file = resolve(root, "." + clean);
+  const file = resolve(root, "." + clean);
   if (!file.startsWith(root)) return null;
-  if (existsSync(file) && statSync(file).isDirectory()) {
-    file = join(file, "index.html");
-  }
-  if (!existsSync(file) && existsSync(file + ".html")) {
-    file = file + ".html";
-  }
-  return existsSync(file) && statSync(file).isFile() ? file : null;
+  if (isFile(file)) return file;
+  if (isFile(file + ".html")) return file + ".html";
+  const index = join(file, "index.html");
+  if (isFile(index)) return index;
+  return null;
 }
 
 createServer((req, res) => {
