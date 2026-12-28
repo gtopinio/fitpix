@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Browser-based batch image compressor that compresses images to a target file size.
+  All processing is on the user's device: no backend, database, accounts, or analytics.
+  Stack: Next.js 16 static export, React 19, TypeScript 6 strict, Tailwind 4, shadcn/ui,
+  Web Workers, OffscreenCanvas, jSquash WASM encoders, client-zip. Deployed on Vercel.
+  Tests: Vitest, Vitest browser mode, Playwright, axe.
+  AGENTS.md at the repository root is the source of truth for module boundaries,
+  coding conventions, and image-processing rules.
+  Invariants: files never leave the device; a Done result never exceeds its target;
+  transparency and animation are never silently lost; 1 MB = 1,000,000 bytes.
+
+rules:
+  proposal:
+    - State what is out of scope
+    - Call out new dependencies and privacy impact
+  specs:
+    - Describe observable behavior, not libraries or internal names
+    - Use WHEN and THEN scenarios, including failure cases
+  design:
+    - Address memory use and browser compatibility for any image-processing change
+    - Mark unverified assumptions with "Needs verification:"
+  tasks:
+    - Each task states how to verify it
+    - Tests land in the same task group as the work
+
+operations:
+  apply:
+    guidance:
+      - Follow AGENTS.md and run lint, typecheck, and tests before ticking a task
+      - Stop and report if a "Needs verification" assumption turns out false
