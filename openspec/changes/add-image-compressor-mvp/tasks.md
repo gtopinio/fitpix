@@ -13,7 +13,7 @@
 - [x] 2.3 Add quality search with an injected encoder; verify tests for in-band stop, never over budget, unreachable, and at most 7 attempts
 - [x] 2.4 Add metadata copy and strip for JPEG, PNG, and WebP; verify tests for GPS removal, orientation, and thumbnail removal
 - [x] 2.5 Add naming and duplicate detection; verify tests for case collisions, reserved characters, and same-name different-content
-- [ ] 2.6 Add scheduler policy; verify tests for budget, oversize exclusivity, and unknown dimensions
+- [x] 2.6 Add scheduler policy; verify tests for budget, oversize exclusivity, and unknown dimensions
 
 ## 3. Workers and queue
 - [ ] 3.1 Add the typed protocol and thumbnail job; verify browser tests including EXIF rotation
