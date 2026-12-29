@@ -14,22 +14,17 @@ import {
 } from "@/components/ui/select";
 import { useQueueState } from "@/components/use-queue-state";
 import type { FormatPreference } from "@/core/types";
-import {
-  BYTES_PER_KB,
-  BYTES_PER_MB,
-  parseByteSize,
-  type ByteUnit,
-  type ParseByteSizeError,
-} from "@/core/units";
+import { parseByteSize, type ByteUnit } from "@/core/units";
+import { formatTargetValue } from "@/lib/format";
 import { queueStore } from "@/lib/store";
 
-const ERROR_MESSAGES: Record<ParseByteSizeError, string> = {
+const ERROR_MESSAGES = {
   empty: "Enter a target size.",
   invalid: "Enter a number, like 500 KB or 1.5 MB.",
   "not-positive": "Target size must be greater than zero.",
   "too-small": "Target size is too small. Use at least 1 byte.",
   "too-large": "Target size is too large.",
-};
+} as const;
 
 const FORMAT_OPTIONS: { value: FormatPreference; label: string }[] = [
   { value: "auto", label: "Auto" },
@@ -38,21 +33,12 @@ const FORMAT_OPTIONS: { value: FormatPreference; label: string }[] = [
   { value: "png", label: "PNG" },
 ];
 
-function formatTarget(bytes: number, unit: ByteUnit): string {
-  const factor = unit === "MB" ? BYTES_PER_MB : BYTES_PER_KB;
-  const value = bytes / factor;
-  if (Number.isInteger(value)) {
-    return String(value);
-  }
-  return String(Number(value.toFixed(4)));
-}
-
 export function SettingsBar() {
   const state = useQueueState();
   const defaults = state.defaults;
   const [unit, setUnit] = useState<ByteUnit>("MB");
   const [targetText, setTargetText] = useState(() =>
-    formatTarget(queueStore.getSnapshot().defaults.targetBytes, "MB"),
+    formatTargetValue(queueStore.getSnapshot().defaults.targetBytes, "MB"),
   );
   const [targetError, setTargetError] = useState<string | null>(null);
   const [colorValue, setColorValue] = useState(defaults.background ?? "#ffffff");
@@ -72,7 +58,7 @@ export function SettingsBar() {
     setUnit(nextUnit);
     const parsedOld = parseByteSize(targetText, unit);
     if (parsedOld.ok) {
-      setTargetText(formatTarget(parsedOld.bytes, nextUnit));
+      setTargetText(formatTargetValue(parsedOld.bytes, nextUnit));
       setTargetError(null);
       return;
     }

@@ -1,5 +1,5 @@
 import { DropZone } from "@/components/drop-zone";
-import { QueuePreview } from "@/components/queue-preview";
+import { QueueList } from "@/components/queue-list";
 import { SettingsBar } from "@/components/settings-bar";
 
 export default function Home() {
@@ -17,7 +17,8 @@ export default function Home() {
       </div>
       <DropZone />
       <SettingsBar />
-      <QueuePreview />
+      <QueueList />
     </main>
   );
 }
+

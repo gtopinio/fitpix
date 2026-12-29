@@ -65,7 +65,7 @@ test.describe("image intake", () => {
       },
     ]);
 
-    const items = page.getByTestId("queue-item");
+    const items = page.getByTestId("queue-row");
     await expect(items).toHaveCount(2);
     await expect(items.nth(0)).toContainText("photo.png");
     await expect(items.nth(0)).toContainText("PNG");
@@ -80,7 +80,7 @@ test.describe("image intake", () => {
     await gotoApp(page);
     await dropFile(page, "dropped.webp", "image/webp", buildWebpLossy({ width: 320, height: 240 }));
 
-    const items = page.getByTestId("queue-item");
+    const items = page.getByTestId("queue-row");
     await expect(items).toHaveCount(1);
     await expect(items.nth(0)).toContainText("dropped.webp");
     await expect(items.nth(0)).toContainText("WEBP");
@@ -110,7 +110,7 @@ test.describe("image intake", () => {
       },
     ]);
 
-    const items = page.getByTestId("queue-item");
+    const items = page.getByTestId("queue-row");
     await expect(items).toHaveCount(1);
     await expect(items.nth(0)).toContainText("mislabeled.jpg");
     await expect(items.nth(0)).toContainText("PNG");
@@ -136,17 +136,17 @@ test.describe("image intake", () => {
     const file = { name: "photo.png", mimeType: "image/png", buffer: pngBuffer };
 
     await page.getByTestId("file-input").setInputFiles([file]);
-    await expect(page.getByTestId("queue-item")).toHaveCount(1);
+    await expect(page.getByTestId("queue-row")).toHaveCount(1);
 
     await page.getByTestId("file-input").setInputFiles([file]);
-    await expect(page.getByTestId("queue-item")).toHaveCount(1);
+    await expect(page.getByTestId("queue-row")).toHaveCount(1);
     const duplicates = page.getByTestId("intake-duplicate");
     await expect(duplicates).toHaveCount(1);
     await expect(duplicates).toContainText("photo.png");
     await expect(duplicates).toContainText("has the same content as photo.png");
 
     await page.getByRole("button", { name: "Add anyway" }).click();
-    await expect(page.getByTestId("queue-item")).toHaveCount(2);
+    await expect(page.getByTestId("queue-row")).toHaveCount(2);
     await expect(page.getByTestId("intake-duplicate")).toHaveCount(0);
   });
 
@@ -165,11 +165,12 @@ test.describe("image intake", () => {
       },
     ]);
 
-    const items = page.getByTestId("queue-item");
+    const items = page.getByTestId("queue-row");
     await expect(items).toHaveCount(2);
     await expect(items.nth(0)).toContainText("400 × 300");
     await expect(items.nth(1)).toContainText("640 × 480");
     await expect(page.getByTestId("intake-duplicate")).toHaveCount(0);
   });
 });
+
 

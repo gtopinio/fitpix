@@ -1,6 +1,7 @@
 // D6/D7 compression pipeline. Decoding, encoding, and canvas work happen only
 // inside the worker. Returns typed outcomes; one failed image never throws a
 // string at the caller.
+import decodeJpeg from "@jsquash/jpeg/decode";
 import encodeJpeg from "@jsquash/jpeg/encode";
 // Use the single-threaded OxiPNG codec directly: the package's default entry
 // pulls in the threaded build (needs COOP/COEP, which FitPix does not use) and
@@ -9,6 +10,7 @@ import initOxipng, {
   optimise as optimisePngBytes,
   optimise_raw as optimisePngPixels,
 } from "@jsquash/oxipng/codec/pkg/squoosh_oxipng.js";
+import decodeWebp from "@jsquash/webp/decode";
 import encodeWebp from "@jsquash/webp/encode";
 import { cssRgb, parseHexColor, type RgbColor } from "@/core/color";
 import {
@@ -155,6 +157,55 @@ async function ensureOxipng(): Promise<void> {
   await oxipngReady;
 }
 
+function flattenImageData(source: ImageData, background: RgbColor | null): ImageData {
+  if (background === null) {
+    return source;
+  }
+  const data = new Uint8ClampedArray(source.data);
+  for (let i = 0; i < data.length; i += 4) {
+    const alpha = (data[i + 3] ?? 255) / 255;
+    if (alpha >= 1) {
+      continue;
+    }
+    data[i] = Math.round((data[i] ?? 0) * alpha + background.r * (1 - alpha));
+    data[i + 1] = Math.round((data[i + 1] ?? 0) * alpha + background.g * (1 - alpha));
+    data[i + 2] = Math.round((data[i + 2] ?? 0) * alpha + background.b * (1 - alpha));
+    data[i + 3] = 255;
+  }
+  return new ImageData(data, source.width, source.height);
+}
+
+function resampleImageData(source: ImageData, width: number, height: number): ImageData {
+  const out = new ImageData(width, height);
+  const sw = source.width;
+  const sh = source.height;
+  const src = source.data;
+  const dst = out.data;
+  for (let y = 0; y < height; y += 1) {
+    const sy = ((y + 0.5) * sh) / height - 0.5;
+    const y0 = Math.max(0, Math.min(sh - 1, Math.floor(sy)));
+    const y1 = Math.max(0, Math.min(sh - 1, y0 + 1));
+    const fy = Math.max(0, Math.min(1, sy - y0));
+    for (let x = 0; x < width; x += 1) {
+      const sx = ((x + 0.5) * sw) / width - 0.5;
+      const x0 = Math.max(0, Math.min(sw - 1, Math.floor(sx)));
+      const x1 = Math.max(0, Math.min(sw - 1, x0 + 1));
+      const fx = Math.max(0, Math.min(1, sx - x0));
+      const i00 = (y0 * sw + x0) * 4;
+      const i10 = (y0 * sw + x1) * 4;
+      const i01 = (y1 * sw + x0) * 4;
+      const i11 = (y1 * sw + x1) * 4;
+      const o = (y * width + x) * 4;
+      for (let c = 0; c < 4; c += 1) {
+        const top = (src[i00 + c] ?? 0) * (1 - fx) + (src[i10 + c] ?? 0) * fx;
+        const bottom = (src[i01 + c] ?? 0) * (1 - fx) + (src[i11 + c] ?? 0) * fx;
+        dst[o + c] = Math.round(top * (1 - fy) + bottom * fy);
+      }
+    }
+  }
+  return out;
+}
+
 export async function encodePngBytes(source: ArrayBuffer | ImageData): Promise<Uint8Array> {
   try {
     await ensureOxipng();
@@ -286,27 +337,81 @@ export async function compressImage(
     }
   }
 
-  let decodedBitmap: ImageBitmap | null = null;
   const openBitmaps: ImageBitmap[] = [];
+  type DecodedImage = { imageData: ImageData; bitmap: ImageBitmap | null };
+  let decodedPromise: Promise<DecodedImage> | null = null;
 
-  const decode = async (): Promise<ImageBitmap> => {
-    if (decodedBitmap !== null) {
-      return decodedBitmap;
+  const decodeFull = (): Promise<DecodedImage> => {
+    if (decodedPromise !== null) {
+      return decodedPromise;
     }
-    if (!hasOffscreenCanvas()) {
-      throw new PipelineError("decode-failed", "This browser cannot decode images in a worker.");
+    decodedPromise = (async (): Promise<DecodedImage> => {
+      const decodeFailed = (): PipelineError =>
+        new PipelineError(
+          "decode-failed",
+          "This image could not be decoded. It may be corrupt or use a format this browser cannot read.",
+        );
+      if (hasOffscreenCanvas()) {
+        try {
+          const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+          openBitmaps.push(bitmap);
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          const context = canvas.getContext("2d");
+          if (!context) {
+            throw new PipelineError(
+              "decode-failed",
+              "Offscreen 2D canvas is not available in this worker.",
+            );
+          }
+          context.drawImage(bitmap, 0, 0);
+          return {
+            imageData: context.getImageData(0, 0, bitmap.width, bitmap.height),
+            bitmap,
+          };
+        } catch (error: unknown) {
+          if (error instanceof PipelineError) {
+            throw error;
+          }
+          throw decodeFailed();
+        }
+      }
+      // Browsers without OffscreenCanvas fall back to the jSquash WASM decoders
+      // for JPEG and WebP. PNG and AVIF still require the canvas decode path.
+      try {
+        if (header.format === "jpeg") {
+          return { imageData: await decodeJpeg(toArrayBuffer(inputBytes)), bitmap: null };
+        }
+        if (header.format === "webp") {
+          return { imageData: await decodeWebp(toArrayBuffer(inputBytes)), bitmap: null };
+        }
+        throw new PipelineError(
+          "decode-failed",
+          "This browser cannot decode this image format in a worker.",
+        );
+      } catch (error: unknown) {
+        if (error instanceof PipelineError) {
+          throw error;
+        }
+        throw decodeFailed();
+      }
+    })();
+    return decodedPromise;
+  };
+
+  const renderAt = async (
+    width: number,
+    height: number,
+    background: RgbColor | null,
+  ): Promise<ImageData> => {
+    const decoded = await decodeFull();
+    if (decoded.bitmap !== null) {
+      return drawImageData(decoded.bitmap, width, height, background);
     }
-    try {
-      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-      decodedBitmap = bitmap;
-      openBitmaps.push(bitmap);
-      return bitmap;
-    } catch {
-      throw new PipelineError(
-        "decode-failed",
-        "This image could not be decoded. It may be corrupt or use a format this browser cannot read.",
-      );
-    }
+    const base =
+      decoded.imageData.width === width && decoded.imageData.height === height
+        ? decoded.imageData
+        : resampleImageData(decoded.imageData, width, height);
+    return flattenImageData(base, background);
   };
 
   const doneOutcome = (
@@ -342,8 +447,7 @@ export async function compressImage(
       if (next.width === width && next.height === height) {
         break;
       }
-      const bmp = await decode();
-      const resized = drawImageData(bmp, next.width, next.height, null);
+      const resized = await renderAt(next.width, next.height, null);
       const encoded = await encodePngBytes(resized);
       width = next.width;
       height = next.height;
@@ -359,13 +463,12 @@ export async function compressImage(
   };
 
   const compressLossy = async (format: LossyFormat): Promise<CompressOutcome> => {
-    const bmp = await decode();
     const background: RgbColor | null =
       format === "jpeg" && settings.background !== undefined
         ? parseHexColor(settings.background)
         : null;
     const flattenTo: RgbColor | null = format === "jpeg" ? background : null;
-    let image = drawImageData(bmp, display.width, display.height, flattenTo);
+    let image = await renderAt(display.width, display.height, flattenTo);
 
     if (format === "jpeg" && background === null && imageDataHasAlpha(image)) {
       return { kind: "attention", reason: "background-required" };
@@ -451,7 +554,7 @@ export async function compressImage(
       }
       width = next.width;
       height = next.height;
-      image = drawImageData(bmp, width, height, flattenTo);
+      image = await renderAt(width, height, flattenTo);
     }
 
     return {
@@ -494,8 +597,7 @@ export async function compressImage(
       }
 
       // Converting another format to PNG is lossless and may be unreachable.
-      const bmp = await decode();
-      const full = drawImageData(bmp, display.width, display.height, null);
+      const full = await renderAt(display.width, display.height, null);
       const encoded = await encodePngBytes(full);
       if (originalHasMetadata) {
         notes.push(NOTE_METADATA_REMOVED);
