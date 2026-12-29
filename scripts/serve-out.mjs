@@ -1,5 +1,5 @@
 // Serves the static export in `out/` for local E2E runs and device testing.
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
@@ -7,6 +7,19 @@ import { extname, join, normalize, resolve } from "node:path";
 const root = resolve("out");
 const port = Number(process.env.PORT ?? 4173);
 const host = process.env.HOST ?? "127.0.0.1";
+
+// Mirror the response headers from vercel.json so local runs exercise the CSP.
+const extraHeaders = {};
+try {
+  const vercelConfig = JSON.parse(readFileSync("vercel.json", "utf8"));
+  for (const rule of vercelConfig.headers ?? []) {
+    for (const header of rule.headers ?? []) {
+      extraHeaders[header.key] = header.value;
+    }
+  }
+} catch {
+  // No vercel.json present; serve without extra headers.
+}
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -48,16 +61,17 @@ createServer((req, res) => {
   if (!file) {
     const notFound = join(root, "404.html");
     if (existsSync(notFound)) {
-      res.writeHead(404, { "content-type": types[".html"] });
+      res.writeHead(404, { "content-type": types[".html"], ...extraHeaders });
       createReadStream(notFound).pipe(res);
       return;
     }
-    res.writeHead(404, { "content-type": types[".txt"] });
+    res.writeHead(404, { "content-type": types[".txt"], ...extraHeaders });
     res.end("Not found");
     return;
   }
   res.writeHead(200, {
     "content-type": types[extname(file).toLowerCase()] ?? "application/octet-stream",
+    ...extraHeaders,
   });
   createReadStream(file).pipe(res);
 }).listen(port, host, () => {

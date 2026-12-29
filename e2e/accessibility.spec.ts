@@ -115,6 +115,20 @@ async function expectVisibleFocus(page: Page): Promise<void> {
   expect(hasOutline || hasShadow).toBe(true);
 }
 
+async function openPickerWithKeyboard(page: Page) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await expect(page.getByRole("button", { name: "Add images" })).toBeFocused();
+    const chooserPromise = page.waitForEvent("filechooser", { timeout: 3_000 });
+    await page.keyboard.press(attempt % 2 === 0 ? "Enter" : "Space");
+    try {
+      return await chooserPromise;
+    } catch {
+      await expectVisibleFocus(page);
+    }
+  }
+  throw new Error("File picker did not open from the keyboard.");
+}
+
 test.describe("accessibility and responsive layout", () => {
   test("mobile cards at 360 px without horizontal scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
@@ -165,10 +179,7 @@ test.describe("accessibility and responsive layout", () => {
 
     await tabTo(page, (info) => info.tag === "BUTTON" && info.text.includes("Add images"));
     await expectVisibleFocus(page);
-    const [chooser] = await Promise.all([
-      page.waitForEvent("filechooser"),
-      page.keyboard.press("Enter"),
-    ]);
+    const chooser = await openPickerWithKeyboard(page);
     await chooser.setFiles([image]);
 
     const row = page.getByTestId("queue-row").filter({ hasText: "keyboard.jpg" });

@@ -3,9 +3,9 @@
 import { CircleAlert, ImagePlus, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { ClientReady } from "@/components/client-ready";
+import { useDeviceProfile } from "@/components/use-device-profile";
 import { Button } from "@/components/ui/button";
 import { maxPixelsForDevice } from "@/core/scheduler";
-import { detectDeviceProfile } from "@/lib/device";
 import {
   createIntakeSession,
   createItemId,
@@ -17,7 +17,7 @@ import { queueStore } from "@/lib/store";
 export function DropZone() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [session] = useState(() => createIntakeSession());
-  const [device] = useState(() => detectDeviceProfile());
+  const device = useDeviceProfile();
   const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rejections, setRejections] = useState<IntakeRejection[]>([]);
