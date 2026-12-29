@@ -23,7 +23,7 @@
 
 ## 4. Interface
 - [x] 4.1 Add shadcn/ui, layout, theme, and drop zone; verify E2E for picker and drop, rejection messages, and "Add anyway"
-- [ ] 4.2 Add settings bar with validation and background color; verify component behavior in E2E
+- [x] 4.2 Add settings bar with validation and background color; verify component behavior in E2E
 - [ ] 4.3 Add virtualized queue, row states, selection, overrides, and progress; verify E2E for apply to selected, cancel, and retry
 - [ ] 4.4 Add unreachable actions and comparison dialog; verify E2E for lower floor, resize, and convert
 - [ ] 4.5 Verify mobile cards at 360 px, keyboard-only workflow, and zero axe violations in E2E

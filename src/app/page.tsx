@@ -1,5 +1,6 @@
 import { DropZone } from "@/components/drop-zone";
 import { QueuePreview } from "@/components/queue-preview";
+import { SettingsBar } from "@/components/settings-bar";
 
 export default function Home() {
   return (
@@ -15,6 +16,7 @@ export default function Home() {
         </p>
       </div>
       <DropZone />
+      <SettingsBar />
       <QueuePreview />
     </main>
   );
