@@ -35,5 +35,5 @@
 ## 6. Release
 - [ ] 6.1 Add `vercel.json` headers (D13); verify on a preview that there are no CSP violations and no off-origin requests in the E2E run
 - [ ] 6.2 Performance run with 200 images and a 50 MP image on desktop and a phone; record peak memory, total time, and ZIP time in `docs/performance.md` and tune `config.ts`
-- [ ] 6.3 Write `README.md` with setup, supported formats, limitations (including color and metadata), and Vercel plan note; verify the commands run as written
-- [ ] 6.4 Run lint, typecheck, all tests, build, and `openspec validate add-image-compressor-mvp --strict`; verify all pass
+- [x] 6.3 Write `README.md` with setup, supported formats, limitations (including color and metadata), and Vercel plan note; verify the commands run as written
+- [x] 6.4 Run lint, typecheck, all tests, build, and `openspec validate add-image-compressor-mvp --strict`; verify all pass

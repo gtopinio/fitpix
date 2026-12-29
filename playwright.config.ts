@@ -13,9 +13,10 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   webServer: {
-    command: "node scripts/serve-out.mjs",
+    command: "npm run build && node scripts/serve-out.mjs",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
     env: { PORT: "4173" },
   },
   projects: [
