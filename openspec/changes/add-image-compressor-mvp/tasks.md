@@ -26,7 +26,7 @@
 - [x] 4.2 Add settings bar with validation and background color; verify component behavior in E2E
 - [x] 4.3 Add virtualized queue, row states, selection, overrides, and progress; verify E2E for apply to selected, cancel, and retry
 - [x] 4.4 Add unreachable actions and comparison dialog; verify E2E for lower floor, resize, and convert
-- [ ] 4.5 Verify mobile cards at 360 px, keyboard-only workflow, and zero axe violations in E2E
+- [x] 4.5 Verify mobile cards at 360 px, keyboard-only workflow, and zero axe violations in E2E
 
 ## 5. Downloads
 - [ ] 5.1 Add single download and summary; verify E2E file name and size at or under target

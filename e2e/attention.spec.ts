@@ -252,14 +252,14 @@ test.describe("needs-attention actions and comparison", () => {
     const compressedImage = dialog.getByRole("img", { name: "Compressed image" });
     await expect(originalImage).toBeVisible();
     await expect(compressedImage).toBeVisible();
-    const originalSize = await originalImage.evaluate((element) => ({
-      width: element.offsetWidth,
-      height: element.offsetHeight,
-    }));
-    const compressedSize = await compressedImage.evaluate((element) => ({
-      width: element.offsetWidth,
-      height: element.offsetHeight,
-    }));
+    const originalSize = await originalImage.evaluate((element) => {
+      const htmlElement = element as HTMLElement;
+      return { width: htmlElement.offsetWidth, height: htmlElement.offsetHeight };
+    });
+    const compressedSize = await compressedImage.evaluate((element) => {
+      const htmlElement = element as HTMLElement;
+      return { width: htmlElement.offsetWidth, height: htmlElement.offsetHeight };
+    });
     expect(originalSize.width).toBeGreaterThan(0);
     expect(originalSize.height).toBeGreaterThan(0);
     expect(compressedSize).toEqual(originalSize);

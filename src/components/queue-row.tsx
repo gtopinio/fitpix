@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleX,
   Clock,
+  Download,
   ImageOff,
   LoaderCircle,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { QueueItem, Settings } from "@/core/types";
+import { downloadBlob } from "@/lib/downloads";
 import { formatBytes, formatLabel } from "@/lib/format";
 import { queueStore } from "@/lib/store";
 import { thumbnailClient } from "@/lib/thumbnail-client";
@@ -23,10 +25,10 @@ import { thumbnailClient } from "@/lib/thumbnail-client";
 export type QueueRowProps = {
   item: QueueItem;
   defaults: Settings;
+  downloadName: string | null;
 };
 
-function statusContent(item: QueueItem): ReactNode {
-  const status = item.status;
+function statusContent(status: QueueItem["status"]): ReactNode {
   switch (status.state) {
     case "ready":
       return (
@@ -88,7 +90,8 @@ function statusContent(item: QueueItem): ReactNode {
   }
 }
 
-export function QueueRow({ item, defaults }: QueueRowProps) {
+export function QueueRow({ item, defaults, downloadName }: QueueRowProps) {
+  const status = item.status;
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
   const [thumbFailed, setThumbFailed] = useState(false);
 
@@ -166,17 +169,27 @@ export function QueueRow({ item, defaults }: QueueRowProps) {
           <span data-testid="row-target">Target {formatBytes(effective.targetBytes)}</span>
         </p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="row-status">
-          {statusContent(item)}
+          {statusContent(status)}
         </div>
-        {item.status.state === "attention" ? (
-          <UnreachableActions item={item} defaults={defaults} status={item.status} />
+        {status.state === "attention" ? (
+          <UnreachableActions item={item} defaults={defaults} status={status} />
         ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-        {item.status.state === "done" ? (
-          <CompareDialog item={item} status={item.status} />
+        {status.state === "done" && downloadName !== null ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`Download ${downloadName}`}
+            onClick={() => downloadBlob(status.blob, downloadName)}
+          >
+            <Download aria-hidden="true" />
+            Download
+          </Button>
         ) : null}
+        {status.state === "done" ? <CompareDialog item={item} status={status} /> : null}
         <OverrideDialog item={item} defaults={defaults} />
         {item.override !== undefined ? (
           <Button
@@ -189,7 +202,7 @@ export function QueueRow({ item, defaults }: QueueRowProps) {
             Reset
           </Button>
         ) : null}
-        {item.status.state === "failed" ? (
+        {status.state === "failed" ? (
           <Button
             type="button"
             variant="outline"

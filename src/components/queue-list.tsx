@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { useQueueState } from "@/components/use-queue-state";
 import { parseByteSize, type ByteUnit } from "@/core/units";
+import { namedDoneResults } from "@/lib/downloads";
 import { byteSizeErrorMessage, formatBytes, formatTargetValue } from "@/lib/format";
 import { queueStore } from "@/lib/store";
 
@@ -89,6 +90,9 @@ export function QueueList() {
   };
 
   const virtualItems = virtualizer.getVirtualItems();
+  const downloadNames = new Map(
+    namedDoneResults(items).map((result) => [result.item.id, result.name] as const),
+  );
 
   return (
     <section aria-labelledby="queue-heading" className="flex flex-col gap-4">
@@ -193,7 +197,11 @@ export function QueueList() {
                 className="absolute top-0 left-0 w-full pb-2"
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
               >
-                <QueueRow item={item} defaults={state.defaults} />
+                <QueueRow
+                  item={item}
+                  defaults={state.defaults}
+                  downloadName={downloadNames.get(item.id) ?? null}
+                />
               </li>
             );
           })}

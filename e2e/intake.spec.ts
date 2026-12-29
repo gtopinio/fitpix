@@ -83,7 +83,7 @@ test.describe("image intake", () => {
     const items = page.getByTestId("queue-row");
     await expect(items).toHaveCount(1);
     await expect(items.nth(0)).toContainText("dropped.webp");
-    await expect(items.nth(0)).toContainText("WEBP");
+    await expect(items.nth(0)).toContainText("WebP");
     await expect(items.nth(0)).toContainText("320 × 240");
   });
 
@@ -172,5 +172,6 @@ test.describe("image intake", () => {
     await expect(page.getByTestId("intake-duplicate")).toHaveCount(0);
   });
 });
+
 
 

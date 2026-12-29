@@ -2,6 +2,7 @@
 
 import { CircleAlert, ImagePlus, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { ClientReady } from "@/components/client-ready";
 import { Button } from "@/components/ui/button";
 import { maxPixelsForDevice } from "@/core/scheduler";
 import { detectDeviceProfile } from "@/lib/device";
@@ -130,6 +131,7 @@ export function DropZone() {
 
   return (
     <section aria-labelledby="drop-zone-heading" className="flex flex-col gap-3">
+      <ClientReady />
       <h2 id="drop-zone-heading" className="text-lg font-medium">
         Add images
       </h2>
