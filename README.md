@@ -95,3 +95,5 @@ assets are self-hosted.
 - `openspec/` — specifications, design, and task list
 
 See `docs/performance.md` for the performance methodology and measurements.
+See `docs/deployment.md` for Vercel deployment steps and `docs/remaining-work.md` for
+post-deploy and real-device follow-ups.
