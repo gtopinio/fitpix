@@ -9,7 +9,9 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { CompareDialog } from "@/components/compare-dialog";
 import { OverrideDialog } from "@/components/override-dialog";
+import { UnreachableActions } from "@/components/unreachable-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -58,7 +60,7 @@ function statusContent(item: QueueItem): ReactNode {
           <CircleCheck aria-hidden="true" className="size-4 text-primary" />
           <span>
             {status.keptOriginal ? "Kept original" : "Done"} — {formatBytes(status.bytes)} ·{" "}
-            {formatLabel(status.format)}
+            {formatLabel(status.format)} · {status.width} × {status.height}
           </span>
           {status.notes.length > 0 ? (
             <span className="w-full text-xs text-muted-foreground">{status.notes.join(" ")}</span>
@@ -166,9 +168,15 @@ export function QueueRow({ item, defaults }: QueueRowProps) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="row-status">
           {statusContent(item)}
         </div>
+        {item.status.state === "attention" ? (
+          <UnreachableActions item={item} defaults={defaults} status={item.status} />
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+        {item.status.state === "done" ? (
+          <CompareDialog item={item} status={item.status} />
+        ) : null}
         <OverrideDialog item={item} defaults={defaults} />
         {item.override !== undefined ? (
           <Button
