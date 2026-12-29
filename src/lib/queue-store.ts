@@ -3,6 +3,7 @@
 import { DEFAULT_TARGET_BYTES } from "@/core/config";
 import type { DeviceProfile } from "@/core/scheduler";
 import type { InputFormat, QueueItem, QueueStatus, Settings } from "@/core/types";
+import { detectCores, detectDeviceProfile } from "./device";
 import type { JobFinished, JobProgress, PoolJob, WorkerPoolOptions } from "./worker-pool";
 import { WorkerPool } from "./worker-pool";
 
@@ -67,23 +68,6 @@ function isValidTarget(settings: Settings): boolean {
   return Number.isSafeInteger(settings.targetBytes) && settings.targetBytes > 0;
 }
 
-function detectDevice(): DeviceProfile {
-  if (
-    typeof navigator !== "undefined" &&
-    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-  ) {
-    return "mobile";
-  }
-  return "desktop";
-}
-
-function defaultCores(): number {
-  if (typeof navigator !== "undefined" && navigator.hardwareConcurrency > 0) {
-    return navigator.hardwareConcurrency;
-  }
-  return 4;
-}
-
 export class QueueStore {
   private state: QueueState;
   private readonly listeners = new Set<() => void>();
@@ -105,8 +89,8 @@ export class QueueStore {
       this.pool = options.createPool(callbacks);
     } else {
       const poolOptions: WorkerPoolOptions = {
-        device: options.device ?? detectDevice(),
-        cores: options.cores ?? defaultCores(),
+        device: options.device ?? detectDeviceProfile(),
+        cores: options.cores ?? detectCores(),
         onProgress: callbacks.onProgress,
         onFinished: callbacks.onFinished,
       };

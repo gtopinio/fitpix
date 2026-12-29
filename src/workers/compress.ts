@@ -2,7 +2,13 @@
 // inside the worker. Returns typed outcomes; one failed image never throws a
 // string at the caller.
 import encodeJpeg from "@jsquash/jpeg/encode";
-import optimisePng from "@jsquash/oxipng/optimise";
+// Use the single-threaded OxiPNG codec directly: the package's default entry
+// pulls in the threaded build (needs COOP/COEP, which FitPix does not use) and
+// stalls Turbopack's worker bundling.
+import initOxipng, {
+  optimise as optimisePngBytes,
+  optimise_raw as optimisePngPixels,
+} from "@jsquash/oxipng/codec/pkg/squoosh_oxipng.js";
 import encodeWebp from "@jsquash/webp/encode";
 import { cssRgb, parseHexColor, type RgbColor } from "@/core/color";
 import {
@@ -140,14 +146,30 @@ function drawImageData(
   return context.getImageData(0, 0, width, height);
 }
 
+let oxipngReady: Promise<void> | null = null;
+
+async function ensureOxipng(): Promise<void> {
+  if (oxipngReady === null) {
+    oxipngReady = initOxipng().then(() => undefined);
+  }
+  await oxipngReady;
+}
+
 export async function encodePngBytes(source: ArrayBuffer | ImageData): Promise<Uint8Array> {
   try {
-    const buffer = await optimisePng(source, {
-      level: OXIPNG_LEVEL,
-      interlace: false,
-      optimiseAlpha: false,
-    });
-    return new Uint8Array(buffer);
+    await ensureOxipng();
+    const optimised =
+      source instanceof ImageData
+        ? optimisePngPixels(
+            source.data,
+            source.width,
+            source.height,
+            OXIPNG_LEVEL,
+            false,
+            false,
+          )
+        : optimisePngBytes(new Uint8Array(source), OXIPNG_LEVEL, false, false);
+    return new Uint8Array(optimised);
   } catch (error: unknown) {
     throw new PipelineError(
       "encode-failed",
