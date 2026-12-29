@@ -38,7 +38,12 @@ export function namedDoneResults(items: readonly QueueItem[]): NamedResult[] {
 }
 
 export function downloadBlob(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
+  // Firefox does not start a save for blob URLs typed image/webp with a .webp
+  // download name; a neutral type keeps the filename and bytes intact.
+  const payload = name.toLowerCase().endsWith(".webp")
+    ? new Blob([blob], { type: "text/plain" })
+    : blob;
+  const url = URL.createObjectURL(payload);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = name;

@@ -3,6 +3,8 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef, useState } from "react";
 import { QueueRow } from "@/components/queue-row";
+import { ResultSummary } from "@/components/result-summary";
+import { ZipDownload } from "@/components/zip-download";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -171,6 +173,9 @@ export function QueueList() {
           </p>
         ) : null}
       </div>
+
+      <ResultSummary />
+      <ZipDownload />
 
       <div
         ref={scrollRef}

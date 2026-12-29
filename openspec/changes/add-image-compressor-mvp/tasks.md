@@ -30,7 +30,7 @@
 
 ## 5. Downloads
 - [ ] 5.1 Add single download and summary; verify E2E file name and size at or under target
-- [ ] 5.2 Add ZIP with streaming and split fallback; verify tests that unzip contents and check names, exclusions, parts, and dialog cancel
+- [x] 5.2 Add ZIP with streaming and split fallback; verify tests that unzip contents and check names, exclusions, parts, and dialog cancel
 
 ## 6. Release
 - [ ] 6.1 Add `vercel.json` headers (D13); verify on a preview that there are no CSP violations and no off-origin requests in the E2E run
