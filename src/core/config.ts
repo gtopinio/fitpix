@@ -32,7 +32,8 @@ export const RESULT_WARNING_BYTES = 1_000_000_000;
 // D11: output naming
 export const MAX_STEM_LENGTH = 100;
 
-// Thumbnails for the queue UI
+// Queue UI defaults
+export const DEFAULT_TARGET_BYTES = 1_000_000;
 export const THUMBNAIL_MAX_EDGE = 200;
 
 // D6 step 3: lossless PNG optimization level (pixels stay exact).
